@@ -12,7 +12,7 @@
     "start:production": "node scripts/production.ts",
     "quota:init": "node scripts/quota-init.ts",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "next typegen && tsc --noEmit",
     "test": "node --test --test-reporter=spec tests/*.test.ts",
     "test:production": "node --test --test-reporter=spec tests/production-http.test.mjs",
     "check": "npm run lint && npm run typecheck && npm test",
