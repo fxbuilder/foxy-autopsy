@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { Budget, DailyBudget, Transport } from '../src/providers/transport.ts';
 import type { Fetch } from '../src/providers/transport.ts';
 import { CoinGecko } from '../src/providers/coingecko.ts';
+import { schemas } from '../src/providers/coingecko-schemas.ts';
 import { SolanaRpc } from '../src/providers/solana-rpc.ts';
 import { mint, key, now, window, page, single, pool, wallets, signatures, rpcResult, creator, quote } from './fixtures/synthetic.ts';
 
@@ -161,4 +162,51 @@ test('auxiliary Pool Info, candles and sampled trade endpoints parse their separ
   assert.deepEqual((await h.cg.call('poolInfo', pool, {}, h.budget)).value, [{ address: mint }]);
   assert.equal((await h.cg.call('candles', pool, { aggregate: '1', limit: 100 }, h.budget)).value?.length, 1);
   assert.deepEqual((await h.cg.call('recentTrades', mint, { include_anomalous: true }, h.budget)).value?.rows, []);
+});
+
+
+test('CoinGecko trader responses preserve the collection limit', async t => {
+  let count = 50;
+  const h = harness(async () => Response.json(single({
+    traders: Array.from({ length: count }, () => ({ address: wallets[0], realized_pnl_usd: '0.25' })),
+  })));
+  t.after(() => h.transport.close());
+  const withinLimit = await h.cg.call('topTraders', mint, {}, h.budget);
+  assert.equal(withinLimit.value?.length, 50);
+
+  h.transport.purgeAll();
+  count++;
+  const overLimit = await h.cg.call('topTraders', mint, {}, h.budget);
+  assert.equal(overLimit.source.error?.code, 'schema_mismatch');
+  assert.equal(overLimit.value, undefined);
+});
+
+test('finalized RPC transaction responses preserve the account-key limit', async t => {
+  const h = harness(async (_input, init) => {
+    const requestedSignature = JSON.parse(String(init?.body)).params[0];
+    const response = rpcResult(requestedSignature, [wallets[0]], false);
+    const keys = response.result.transaction.message.accountKeys;
+    const total = requestedSignature === signatures[0] ? 256 : 257;
+    keys.push(...Array.from({ length: total - keys.length }, () => ({ pubkey: wallets[1], signer: false })));
+    return Response.json(response);
+  });
+  t.after(() => h.transport.close());
+  const withinLimit = await h.rpc.getTransaction(signatures[0], h.budget);
+  assert.equal(withinLimit.value?.success, true);
+  assert.equal(withinLimit.value?.transfers.length, 1);
+
+  const overLimit = await h.rpc.getTransaction(signatures[1], h.budget);
+  assert.equal(overLimit.source.error?.code, 'schema_mismatch');
+  assert.equal(overLimit.value, undefined);
+});
+
+
+test('omitted provider metadata retains its prior missing-value representation', () => {
+  assert.equal(schemas.tokenInfo.parse(single({ address: mint })).holders, null);
+  assert.deepEqual(schemas.tokenInfo.parse(single({ address: mint, holders: {} })).holders, {
+    count: null,
+    distribution_percentage: null,
+    last_updated: null,
+  });
+  assert.equal(schemas.liquidity.parse({ data: [], meta: {} }).cursor, undefined);
 });

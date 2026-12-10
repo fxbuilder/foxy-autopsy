@@ -8,7 +8,7 @@ export const signature = z.string().refine(isSolanaSignature);
 export const iso = z.iso.datetime({ offset: true }).transform(value => new Date(value).toISOString());
 export const money = z.string().max(120).regex(/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?(?:\d|[1-9]\d|[1-3]\d\d))?$/i);
 const count = z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER);
-const nullableValue = <T>(schema: z.ZodType<T>) => z.unknown().transform(value => schema.safeParse(value).data ?? null);
+const nullableValue = <T>(schema: z.ZodType<T>) => z.unknown().optional().transform(value => schema.safeParse(value).data ?? null);
 const nonnegative = money.refine(value => new Decimal(value).gte(0));
 const percentage = nullableValue(nonnegative.refine(value => new Decimal(value).lte(100)));
 const distributions = z.object({ top_10: percentage, '11_20': percentage, '21_40': percentage, rest: percentage });
@@ -71,7 +71,7 @@ const liquidityResource = resource(liquidityAttributes).extend({
 });
 const liquidityPage = z.object({
   data: z.array(z.unknown()).max(maxLiquidityPageSize),
-  meta: z.object({ next_cursor: z.unknown() }).nullish(),
+  meta: z.object({ next_cursor: z.unknown().optional() }).nullish(),
 }).transform(({ data, meta }) => {
   const rows = data.flatMap(raw => {
     const row = liquidityResource.safeParse(raw);
