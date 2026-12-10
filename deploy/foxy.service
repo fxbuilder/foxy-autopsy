@@ -1,0 +1,28 @@
+[Unit]
+Description=FOXY AUTOPSY single-instance HTTPS ingress and Node origin
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=foxy
+Group=foxy
+WorkingDirectory=/srv/foxy/current
+EnvironmentFile=/etc/foxy/production.env
+Environment=NEXT_TELEMETRY_DISABLED=1
+ExecStart=/usr/bin/node scripts/production.ts
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=10
+UMask=0077
+StateDirectory=foxy
+StateDirectoryMode=0700
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+NoNewPrivileges=true
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+
+[Install]
+WantedBy=multi-user.target

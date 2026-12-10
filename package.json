@@ -1,0 +1,43 @@
+{
+  "name": "foxy-autopsy",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "node scripts/dev.ts",
+    "build": "next build",
+    "start:production": "node scripts/production.ts",
+    "quota:init": "node scripts/quota-init.ts",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test --test-reporter=spec tests/*.test.ts",
+    "test:production": "node --test --test-reporter=spec tests/production-http.test.mjs",
+    "check": "npm run lint && npm run typecheck && npm test",
+    "security": "node scripts/security.ts",
+    "investigate": "node --env-file-if-exists=.env scripts/investigate.ts",
+    "investigate:example": "node scripts/synthetic-example.ts"
+  },
+  "dependencies": {
+    "decimal.js": "10.6.0",
+    "lucide-react": "^1.86.0",
+    "motion": "^14.14.0",
+    "next": "16.4.6",
+    "react": "19.2.7",
+    "react-dom": "19.2.7",
+    "three": "^0.187.0",
+    "zod": "4.3.6"
+  },
+  "devDependencies": {
+    "@eslint/js": "9.39.4",
+    "@types/node": "24.12.0",
+    "@types/react": "19.2.14",
+    "@types/react-dom": "19.2.3",
+    "@types/three": "^0.187.0",
+    "eslint": "9.39.4",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.57.2"
+  }
+}
