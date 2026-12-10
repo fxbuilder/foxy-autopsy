@@ -18,6 +18,18 @@ The hosted live workspace accepts a mint and offers Quick, Standard and Deep pro
 
 *Synthetic illustration captured locally using invented evidence. No live provider data was used.*
 
+![Synthetic capital reconstruction showing verified native SOL inflow with outflow and net marked unknown](docs/media/06-CAPITAL-FLOW.png)
+
+*Synthetic capital flow. The workspace links inbound transfers to transaction evidence and leaves outflow and net movement unknown.*
+
+![STRESS61 synthetic wallet network showing verified deposit relationships and graph filters](docs/media/08-WALLET-NETWORK.png)
+
+*Synthetic Wallet Network. Filters and evidence links help inspect relationships within the sample.*
+
+![Synthetic lifecycle chart showing pool candles, evidence-linked incident markers and missing intervals](docs/media/13-LIFECYCLE-CHART.png)
+
+*Synthetic lifecycle chart. Incident markers are aligned with sampled pool candles, and missing intervals remain visible.*
+
 ## What the agent does
 
 | Capability | Evidence and output |
@@ -60,9 +72,15 @@ flowchart TD
 
 **Stack** — Next.js App Router, React, TypeScript, Node.js 24, Zod, decimal.js, and Node's bundled SQLite. [HTTP and streaming contract](docs/API-CONTRACT.md)
 
-CoinGecko Pro REST supplies indexed token and pool metadata, market trades, liquidity, wallet observations, holder coverage and pool OHLCV. Finalized Solana `getTransaction` and `getAccountInfo` establish independent transfer and current mint-state proof. [CoinGecko operation registry](src/providers/coingecko-operations.ts) · [Solana transaction reference](https://solana.com/docs/rpc/http/gettransaction) · [Solana account reference](https://solana.com/docs/rpc/http/getaccountinfo)
-
 A negative conclusion requires adequate identity, capability, time-window, pagination and completeness evidence for its scope. Missing or unsupported observations can leave a question unresolved. A wallet sample or indexed pool history cannot establish ownership, intent, or causation.
+
+## How CoinGecko API Is Used
+
+FOXY uses CoinGecko Onchain Pro REST on the server to identify the mint, discover indexed pools, and scope follow-up checks. Pool trades and liquidity events supply market context and individually cited removals. Wallet transfers suggest deposits for independent verification, while reported PnL helps prioritize checks and stays separate from cash flow. CoinGecko also supplies ranked trader and holder samples and on-demand OHLCV for the selected pool. [Operation registry](src/providers/coingecko-operations.ts) · [Data provided by CoinGecko](https://www.coingecko.com/en/api) · [On-chain data powered by CoinGecko API](https://www.coingecko.com/en/api)
+
+## How Solana Is Used
+
+FOXY uses read-only Solana RPC at finalized commitment. `getTransaction` checks transaction identity, execution status, and parsed instructions before a candidate is counted as a verified deposit. Capital totals preserve exact base units and separate native SOL, wrapped SOL, and other SPL mints. Quick and Deep use `getAccountInfo` to verify SPL Token and Token-2022 mint controls, with `getTokenSupply` checks where applicable. [RPC adapter](src/providers/solana-rpc.ts) · [Solana transaction reference](https://solana.com/docs/rpc/http/gettransaction) · [Solana account reference](https://solana.com/docs/rpc/http/getaccountinfo)
 
 ## Run locally with no provider credentials
 
@@ -114,6 +132,10 @@ FOXY is a read-only research tool. It submits no blockchain transactions and off
 ## Hackathon, attribution and license
 
 Built for the [CoinGecko × Superteam Long Tail Solana Hackathon, AI Agents track](https://superteam.fun/earn/listing/long-tail-ai-agents-with-coingecko-data/) using CoinGecko REST.
+
+### Build period
+
+The first recorded FOXY AUTOPSY implementation is dated December 2, 2026, within the hackathon build period. Work from December 1 onward delivered the investigation engine and analyst workspace, including adaptive provider lanes, finalized Token-2022 checks, per-asset capital reconstruction, and the evidence-linked lifecycle chart. The original public V2 release packages that submission. [Official track requirements](https://superteam.fun/earn/listing/long-tail-ai-agents-with-coingecko-data/) · [Original V2 release](https://github.com/fxbuilder/foxy-autopsy/releases/tag/v2.0.0)
 
 [Data provided by CoinGecko](https://www.coingecko.com/en/api) · [On-chain data powered by CoinGecko API](https://www.coingecko.com/en/api)
 
