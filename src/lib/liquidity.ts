@@ -2,6 +2,14 @@ import type { Coverage, FactStatus, Report } from '../shared/contract.ts';
 import type { LiquidityIntelligence, LiquidityIssue } from '../shared/forensics.ts';
 
 type SupportState = 'supported' | 'unsupported' | 'not_applicable' | 'failed' | 'unknown';
+// Preserve an exact fraction whenever a percentage would require rounding.
+export function vaultShare(amount: unknown, before: unknown) {
+  if (typeof amount !== 'string' || typeof before !== 'string' ||
+      !/^[1-9]\d{0,19}$/.test(amount) || !/^[1-9]\d{0,19}$/.test(before) || BigInt(amount) > BigInt(before)) return 'Unknown';
+  const scaled = BigInt(amount) * 1_000_000n;
+  if (scaled % BigInt(before)) return amount + ' / ' + before;
+  return String(Number(scaled / BigInt(before)) / 10_000) + '%';
+}
 const coverageLabels: Record<LiquidityIntelligence['coverage']['status'], Coverage> = {
   complete: 'Sufficient', partial: 'Partial', unsupported: 'Unsupported', unavailable: 'Failed',
 };
@@ -25,6 +33,8 @@ export function buildLiquidityIntelligence(report: Report) {
   const h2 = report.hypotheses.find(item => item.pattern === 'H2_liquidity_withdrawal');
   const sourceError = ev?.sources.find(source => source.error)?.error ?? null;
   const events = indexed?.events ?? [];
+  const verified = events.filter(event => event.dexOperationVerification === 'pumpswap_withdraw');
+  const check = report.evidence.find(item => item.scope.startsWith('Finalized PumpSwap withdrawal'));
   const status = indexed?.coverage.status;
   const factStatus: FactStatus | null = indexed ? events.length ? 'FOUND' : status === 'complete' ? 'ABSENT' : 'UNKNOWN' : ev?.factStatus ?? null;
   let supportState: SupportState = 'unknown';
@@ -51,6 +61,7 @@ export function buildLiquidityIntelligence(report: Report) {
     terminalCursor: indexed?.coverage.terminalCursor ?? (typeof fields.terminalCursor === 'boolean' ? fields.terminalCursor : null),
     sourceError, hypothesisReason: h2?.reason ?? null,
     evidenceId: ev?.id ?? null, poolEvidenceIds: report.pool?.evidenceIds ?? [],
-    limitations: ev?.limitations ?? [], events, nativeDexVerificationAvailable: false, historicalRemovalPercentAvailable: false,
+    limitations: ev?.limitations ?? [], events, withdrawalCheck: check, verifiedCount: verified.length,
+    nativeDexVerificationAvailable: verified.length > 0, historicalRemovalPercentAvailable: false,
   };
 }

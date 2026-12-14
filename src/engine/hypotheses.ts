@@ -38,6 +38,13 @@ export function evaluate(s: Observations): Hypothesis[] {
       : 'A current flag alone cannot establish a historical account freeze or the cause of a failed sale.', meta?.evidence),
     availability: meta?.token?.freeze_authority != null ? 'supported' as const : 'unknown' as const };
   const h2 = liquidityCheck(meta?.evidence, liquidity?.evidence, liquidity?.checks);
+  const withdrawal = s.withdrawal_verification?.evidence;
+  if (withdrawal && h2.result === 'pattern_observed') {
+    h2.evidenceIds.push(withdrawal.id);
+    h2.reason = withdrawal.factStatus === 'FOUND'
+      ? 'A finalized PumpSwap withdrawal matches the selected CoinGecko event, including its LP burn and both vault transfers. Creator responsibility remains unverified.'
+      : 'CoinGecko reported a removal. The selected withdrawal remains unverified. ' + withdrawal.limitations[0];
+  }
   const h3 = (verdict: Verdict, reason: string): Hypothesis => ({ ...result('H3_coordinated_deposits', verdict, reason,
     meta?.evidence, deposits?.evidence, verification?.evidence, traders?.evidence),
     availability: deposits?.evidence.sources.some(source => !source.error) ? 'supported' : 'unknown' });

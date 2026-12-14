@@ -20,7 +20,7 @@ test('CoinGecko attribution wording and link match agreed contract everywhere', 
 test('profile-aware stopReasonLabel reflects Quick, Standard, and Deep ceilings', () => {
   assert.match(stopReasonLabel('step_budget', 'quick'), /5 steps max/);
   assert.match(stopReasonLabel('step_budget', 'standard'), /8 steps max/);
-  assert.match(stopReasonLabel('step_budget', 'deep'), /9 steps max/);
+  assert.match(stopReasonLabel('step_budget', 'deep'), /10 steps max/);
   assert.match(stopReasonLabel('deadline', 'quick'), /30s/);
   assert.match(stopReasonLabel('deadline', 'deep'), /45s/);
 });

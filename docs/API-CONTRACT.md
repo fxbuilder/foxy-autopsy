@@ -46,6 +46,25 @@ M5.1 keeps v1 and adds optional `holders` and `transactions` fields, with report
 
 M5.2 retains the v1 request and verdict values. Method `1.3.0` adds final report `findings` and hypothesis `availability`. `supported` can accompany any factual verdict. `unknown` means availability was not established. `unsupported` requires an explicit provider coverage denial for the query. `not_applicable` requires positive scope evidence, such as a launchpad snapshot that confirms no migration destination. The last two use `insufficient_evidence` at check level and are disclosed outside scoped-negative aggregation. Overall `partial` coverage still applies. A `findings` event has the same run ID as `started`. It replaces the prior provisional snapshot until `report`, cancellation, or a terminal error. The stream gate applies the same grant cutoff to findings as to other restricted evidence. Each finding includes its scope, provenance status, limitations and an evidence or inspection action.
 
+## PumpSwap withdrawal proof
+
+The **Deep** planner can schedule `withdrawal_verification` once, inside the existing time and attempt limits. It selects the earliest eligible removal from the ordered, deduplicated feed for the selected PumpSwap pool. A unique signature, sender, block, both mints and positive amounts are required. Conflicting IDs, malformed entries and filtered rows prevent selection.
+
+| Field | Interpretation |
+| --- | --- |
+| `verification` | The feed event remains `provider_reported`. |
+| `transactionConfirmation` | `finalized_success` establishes successful execution. It does not establish the DEX operation. |
+| `dexOperationVerification` | `pumpswap_withdraw` requires a scoped, finalized match. Otherwise it stays `unverified`. |
+| `evidenceIds` | The event and its timeline marker link the feed evidence and the operation check. A successful finding uses `cross_referenced`. |
+
+The [verifier](../src/providers/pumpswap.ts) checks the direct withdrawal, signer, pool, exact LP burn and both executed transfers. Each vault fraction is its integer debit divided by its own pre-transaction balance. The provider amounts must reconcile by mint and decimal scale. These fractions cannot be added to estimate a share of total pool value.
+
+Method `1.5.0` covers paired accounts. Method `1.6.0` handles a unique reversed correspondence or a supported account lifecycle. An absent balance never implies zero. Temporary wrapped SOL requires the matching setup, token initialization, transfer and authorized close. Net proceeds and native SOL receipt remain unknown.
+
+The event decoder checks [Anchor’s CPI tag](https://github.com/solana-foundation/anchor/blob/v0.32.1/lang/src/event.rs) and the [PumpSwap withdrawal event](https://github.com/pump-fun/pump-public-docs/blob/e244b35ba70864c029411e81ed1bbd4dee4d2926/idl/pump_amm.json). It accepts the 264-byte form or the [SDK 2.2.0](https://www.npmjs.com/package/@pump-fun/pump-swap-sdk/v/2.2.0) 272-byte form with an explicit zero quote transfer fee. The latter is covered by synthetic tests only. Unrecognized calls, unsupported fees, ambiguous mapping and conflicting balances leave the operation unverified.
+
+The `/activity` page plays authored synthetic frames. It has no operator controls, scheduling endpoint or live job history.
+
 ## Live agreement
 
 `POST /api/legal/acceptance` accepts JSON `{"accepted":true,"version":"2026-12-09.1"}` following an affirmative clickwrap. A verified same-origin request receives the version and a signed HTTP-only, SameSite Strict cookie scoped to `/api`. In public mode it is Secure. A token expires after eight hours and is scoped to the current legal version, the operator disclosures, the origin and the verified connection identity. The ingress forwards only this cookie to the live API routes.
@@ -58,6 +77,6 @@ Call `POST /api/lifecycle` with `{ "mint": "…", "reportId": "…" }` using the
 
 Render `restart_required` when the reference is missing, expired or unavailable to the caller. A report with no verified pool yields `unavailable`. Grant cutoff and cancellation withhold candles and marker data. Process-local lifecycle references last up to five minutes from report completion, bounded by the grant cutoff. Capacity is 128 client/report references. The projection contains pool identity, creation time and evidence-linked markers. Candle responses and full investigation reports are request-scoped and are never persisted.
 
-`completed` or `partial` may include exact-decimal `candles`, a verified `pool`, pair and price denomination, and explicit missing interval coverage. A gap can mean no trades or missing provider coverage. Markers carry evidence IDs from the originating report and a candle placement. Display them as temporal associations. D2 remains disabled. The existing provider liquidity feed supports claims only in its declared indexed scope. Incomplete transaction samples and unsupported feeds leave independent DEX liquidity forensics unknown.
+`completed` or `partial` may include exact-decimal `candles`, a verified `pool`, pair and price denomination, and explicit missing interval coverage. A gap can mean no trades or missing provider coverage. Markers carry evidence IDs from the originating report and a candle placement. Display them as temporal associations. The feed supports claims only in its declared indexed scope. A selected PumpSwap marker can link the individual feed record and the independent operation check. Missing evidence and unsupported feeds leave the operation unknown.
 
 Successful lifecycle responses carry optional `meta.reuse` with `remainingMs` and `scheduledExpiry` (`report_unavailable` or `grant_expired`). The integrated browser bounds in-memory reuse from the local dispatch time using that server lifetime. It clears series on expiry, report change or unmount. A generic liquidity HTTP 400 remains `http_error`. A response with a specific cause can identify a rejected parameter, bad cursor or untracked venue.

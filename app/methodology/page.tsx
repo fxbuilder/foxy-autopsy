@@ -20,7 +20,7 @@ export default function MethodologyPage() {
       {/* Editorial Hero */}
       <section className="methodology-hero" aria-labelledby="methodology-heading">
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexWrap: 'wrap' }}>
-          <span className="badge badge-violet mono">V2 Runtime · Quick / Standard / Deep</span>
+          <span className="badge badge-violet mono">V2.1 Runtime · Quick / Standard / Deep</span>
           <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
             Forensic Evidence Standard &amp; Deterministic Runtime Governance
           </span>
@@ -98,7 +98,8 @@ export default function MethodologyPage() {
             <p style={{ margin: 0, fontSize: '0.82rem', color: 'var(--text-secondary)', lineHeight: 1.55 }}>
               <code className="mono">transaction_verification</code> fetches finalized Solana transactions to
               independently prove signers, transfer direction, and exact base-unit amounts before any capital flow or
-              deposit edge is emitted.
+              deposit edge is emitted. In Deep, <code className="mono">withdrawal_verification</code> can check one eligible
+              direct PumpSwap removal against its LP burn and both executed vault transfers.
             </p>
           </div>
 
@@ -341,6 +342,11 @@ export default function MethodologyPage() {
               <strong style={{ color: 'var(--text-primary)' }}>H2 · Indexed Liquidity Removal:</strong> Checks the
               indexed pool liquidity removal feed in the declared observation window. Removals alone leave creator attribution unresolved.
               An explicit network or DEX coverage denial applies to the queried pool and leaves removal activity unknown.
+              Deep selects the earliest eligible unambiguous PumpSwap removal. It matches the pool, signer, time, slot,
+              mints and exact raw amounts, even if the feed lists the mints in reverse order. Each fraction describes
+              one vault immediately before the withdrawal. A missing recipient balance requires a proven account lifecycle.
+              Closing wrapped SOL does not establish net SOL proceeds. Unsupported transactions and nonzero quote
+              transfer fees leave the operation unverified.
             </div>
             <div>
               <strong style={{ color: 'var(--text-primary)' }}>H3 · Verified Deposit &amp; PnL Co-Occurrence:</strong>{' '}

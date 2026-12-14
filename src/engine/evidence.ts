@@ -57,6 +57,18 @@ export function validateReport(report: Report): Report {
   for (const claim of claims) {
     for (const id of claim.evidenceIds) if (!byId.has(id)) throw new Error('Missing evidence reference');
   }
+  for (const event of report.liquidity?.events ?? []) {
+    if (event.dexOperationVerification !== 'pumpswap_withdraw') continue;
+    const cited = event.evidenceIds.map(id => byId.get(id)!).filter(item => item.entity.tx === event.signature &&
+      item.entity.pool === event.pool && item.fields.eventId === event.id && item.factStatus === 'FOUND' && item.scopeComplete);
+    const rpc = cited.find(item => item.fields.operation === 'pumpswap_withdraw' && item.fields.executionSucceeded === true &&
+      item.sources.some(s => s.provider === 'solana_rpc' && !s.error && s.endpoint === 'getTransaction' &&
+        s.params.signature === event.signature && s.params.commitment === 'finalized'));
+    if (!rpc || report.liquidity?.dex !== 'pumpswap' || event.transactionConfirmation !== 'finalized_success' ||
+        !cited.some(item => item.fields.kind === 'remove' && item.sources.some(s => s.provider === 'coingecko' && !s.error)) ||
+        !report.timeline.some(marker => marker.reference?.kind === 'liquidity_event' && marker.reference.id === event.id &&
+          marker.evidenceIds.includes(rpc.id))) throw new Error('Missing withdrawal proof');
+  }
   for (const marker of report.timeline) {
     const ref = marker.reference;
     if (!ref) continue;

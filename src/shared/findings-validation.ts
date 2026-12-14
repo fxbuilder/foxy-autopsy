@@ -1,6 +1,7 @@
 import { findingKinds, findingVerifications, hypothesisAvailability } from './contract.ts';
 import type { EvidenceItem, Finding, FindingsUpdate, Hypothesis } from './contract.ts';
 import { isSolanaAddress, isSolanaSignature } from './solana.ts';
+import { liquidityPageLimit, maxLiquidityPageSize, removalEventScope } from './forensics.ts';
 
 const record = (value: unknown): value is Record<string, unknown> => Boolean(value && typeof value === 'object' && !Array.isArray(value));
 const text = (value: unknown): value is string => typeof value === 'string' && value.length > 0;
@@ -52,8 +53,35 @@ export function validFindings(findings: unknown, evidence: unknown[]): findings 
     new Set(findings.map(finding => finding.id)).size === findings.length;
 }
 
+const generalEvidenceLimit = 16;
+// Reserve separate, bounded space for individual feed receipts. The RPC proof still counts
+// towards the ordinary limit. Only receipts tied to this same pool and finding qualify.
+function withinReceiptLimit(items: EvidenceItem[], findings: Finding[]) {
+  if (items.length <= generalEvidenceLimit) return true;
+  const ids = new Set(findings.find(f => f.kind === 'liquidity_removal')?.evidenceIds);
+  const feed = items.find(item => ids.has(item.id) && item.scope.startsWith('Removal events within'));
+  if (!feed?.entity.pool || !isSolanaAddress(feed.entity.pool)) return false;
+  const rows = items.filter(item => item.scope === removalEventScope);
+  const counts = new Map<number, number>();
+  return items.length - rows.length <= generalEvidenceLimit && rows.length === feed.fields.observedRemovalCount &&
+    new Set(rows.map(item => item.fields.eventId)).size === rows.length && rows.every(item => {
+      const [source] = item.sources;
+      const page = source?.page;
+      if (!Number.isSafeInteger(page) || !page || page < 1 || page > liquidityPageLimit) return false;
+      const count = (counts.get(page) ?? 0) + 1;
+      counts.set(page, count);
+      return count <= maxLiquidityPageSize && ids.has(item.id) && item.entity.pool === feed.entity.pool &&
+        item.entity.mint === feed.entity.mint && text(item.entity.tx) && isSolanaSignature(item.entity.tx) &&
+        item.factStatus === 'FOUND' && item.scopeComplete && item.fields.kind === 'remove' && text(item.fields.eventId) &&
+        item.sources.length === 1 && source.provider === 'coingecko' && !source.error &&
+        source.endpoint === '/onchain/networks/solana/pools/' + feed.entity.pool + '/liquidity_events';
+    });
+}
+
 export function validFindingsUpdate(value: unknown): value is FindingsUpdate {
-  return record(value) && Array.isArray(value.evidence) && value.evidence.length <= 16 && value.evidence.every(validEvidence) &&
+  return record(value) && Array.isArray(value.evidence) &&
+    value.evidence.length <= generalEvidenceLimit + liquidityPageLimit * maxLiquidityPageSize && value.evidence.every(validEvidence) &&
     validFindings(value.findings, value.evidence) && new Set(value.evidence.map(item => item.id)).size === value.evidence.length &&
+    withinReceiptLimit(value.evidence, value.findings) &&
     value.evidence.every(item => (value.findings as Finding[]).some(finding => finding.evidenceIds.includes(item.id)));
 }

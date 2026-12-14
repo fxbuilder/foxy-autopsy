@@ -15,6 +15,7 @@ import type {
 } from '../shared/contract.ts';
 import { isSolanaAddress, isSolanaSignature } from '../shared/solana.ts';
 import { isExampleIdentifier } from '../shared/example-identifiers.ts';
+import { profiles } from '../engine/scheduler.ts';
 
 export function truncateAddress(value: string, head = 6, tail = 4): string {
   if (value.length <= head + tail + 3) return value;
@@ -118,6 +119,8 @@ export function evidenceCitationLabel(item: EvidenceItem | undefined, fallbackId
   if (scope.startsWith('Positive provider-reported realized PnL')) return `${tag} · Trader PnL`;
   if (scope.startsWith('Indexed token trade fills')) return `${tag} · Pool Trade Tape`;
   if (scope.startsWith('Removal events within')) return `${tag} · Liquidity Events`;
+  if (scope.startsWith('Finalized PumpSwap withdrawal')) return `${tag} · PumpSwap Proof`;
+  if (scope.startsWith('Provider-indexed pool liquidity removal')) return `${tag} · Indexed Removal`;
   if (scope.startsWith('Verified deposit senders')) return `${tag} · Deposit Summary`;
   if (scope.startsWith('Observed buy within five minutes')) return `${tag} · Early Buy`;
   return `${tag} · Evidence`;
@@ -167,6 +170,8 @@ export const toolLabel = (tool: Tool): string => {
       return 'Finalized RPC Verification';
     case 'liquidity_events':
       return 'Indexed Liquidity Events';
+    case 'withdrawal_verification':
+      return 'PumpSwap Withdrawal Proof';
     case 'mint_verification':
       return 'Finalized Mint Verification';
   }
@@ -216,8 +221,8 @@ export const walletRoleLabel = (role: WalletRole): string => {
 };
 
 export const stopReasonLabel = (reason: StopReason, profile?: 'standard' | 'quick' | 'deep'): string => {
-  const stepCap = profile === 'quick' ? 5 : profile === 'deep' ? 9 : profile === 'standard' ? 8 : null;
-  const durationCap = profile === 'quick' ? '30s' : profile === 'deep' || profile === 'standard' ? '45s' : null;
+  const stepCap = profile ? profiles[profile]?.stepLimit ?? null : null;
+  const durationCap = profile && profiles[profile] ? profiles[profile].caps.durationMs / 1000 + 's' : null;
   switch (reason) {
     case 'converged':
       return 'Converged — planner exhausted applicable checks';

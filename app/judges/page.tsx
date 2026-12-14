@@ -65,6 +65,12 @@ const COINGECKO_ENDPOINTS = [
 
 const DEMO_ENTRIES = [
   {
+    id: 'synth-pumpswap',
+    title: 'PumpSwap Withdrawal Proof',
+    highlights: 'Follow a synthetic indexed removal into a finalized LP burn, two vault transfers and exact pre/post balances. Inspect its citations in Liquidity.',
+    stream: true,
+  },
+  {
     id: 'synth-v2-deep-t2022',
     title: 'V2 Deep Token-2022 & Multi-Asset Flow (T22V2)',
     highlights: 'Token-2022 PermanentDelegate & TransferFeeConfig, CoinGecko vs RPC authority contradiction, positive liquidity removals, SOL + SPL Sankey flow, and concurrent two-lane streaming.',
@@ -97,7 +103,7 @@ export default function JudgesPage() {
       <section className="judges-hero" aria-labelledby="judges-heading">
         <div className="product-actions" style={{ justifyContent: 'space-between' }}>
           <div className="product-actions">
-            <span className="badge badge-violet mono">FOXY AUTOPSY V2 · Evaluation Guide</span>
+            <span className="badge badge-violet mono">FOXY AUTOPSY V2.1 · Evaluation Guide</span>
             <HealthStatusBadge />
           </div>
           <a
@@ -113,7 +119,7 @@ export default function JudgesPage() {
 
         <p className="product-note">
           The health probe checks the application route and, in production, ingress configuration and quota storage.
-          Provider authorization, available quota, and connectivity remain unverified. Live investigation readiness requires an authorized test.
+          A healthy route alone cannot confirm upstream authorization, remaining quota or provider connectivity.
         </p>
 
         <h1 id="judges-heading" className="judges-title">
@@ -137,6 +143,9 @@ export default function JudgesPage() {
           </Link>
           <Link href="/?demo=synth-dense-network&mode=instant" className="btn btn-sm">
             Inspect STRESS61 Graph
+          </Link>
+          <Link href="/activity" className="btn btn-sm">
+            Replay Agent Activity
           </Link>
           <Link href="/" className="btn btn-sm btn-ghost">
             Open Live Terminal
@@ -243,7 +252,7 @@ export default function JudgesPage() {
               Synthetic Demonstration Entry Points
             </h2>
             <div className="panel-subtitle">
-              Zero live API keys or network calls required · Reserved example identifiers never link to Solscan
+              No provider keys or requests required · Reserved example identifiers never link to Solscan
             </div>
           </div>
           <span className="badge badge-synthetic">Offline Ready</span>
@@ -281,7 +290,7 @@ export default function JudgesPage() {
               <span>Validation Environments &amp; Data Boundaries</span>
             </h2>
             <div className="panel-subtitle">
-              Clear separation between offline demonstrations, prior local validation, current V2 verification, and hosted production
+              Use the synthetic examples to inspect the proof, the limits of the evidence and the decisions behind it.
             </div>
           </div>
         </div>
@@ -302,36 +311,35 @@ export default function JudgesPage() {
                   <td><span className="badge badge-synthetic">Offline Ready</span></td>
                   <td>Bundled deterministic fixtures</td>
                   <td>
-                    Invented base58 identifiers, zero network calls, zero CoinGecko/RPC spend, Solscan links disabled.
+                    Invented identifiers, zero provider requests and disabled Solscan links.
                     Available whenever live credentials are absent.
                   </td>
                 </tr>
                 <tr>
-                  <td style={{ color: 'var(--text-primary)', fontWeight: 600 }}>Previous Local Live Validation</td>
-                  <td><span className="badge badge-neutral">Historical (M1–M6)</span></td>
-                  <td>Bounded local runs (M1–M6)</td>
+                  <td style={{ color: 'var(--text-primary)', fontWeight: 600 }}>PumpSwap Withdrawal Proof</td>
+                  <td><span className="badge badge-synthetic">Synthetic case</span></td>
+                  <td>Invented removal and finalized transaction</td>
                   <td>
-                    Executed locally under explicit credit budgets during earlier milestones. Raw historical provider
-                    captures remain private and are never published in this repository.
+                    Open Liquidity to compare the feed citation with the LP burn and each vault debit.
+                    Follow the marker to the event, then check why the agent selected it in the Decision Trace.
                   </td>
                 </tr>
                 <tr>
-                  <td style={{ color: 'var(--text-primary)', fontWeight: 600 }}>Current V2 Validation</td>
-                  <td><span className="badge badge-partial">Mocked HTTPS · Live Pending</span></td>
-                  <td>Mocked providers &amp; loopback HTTPS</td>
+                  <td style={{ color: 'var(--text-primary)', fontWeight: 600 }}>Agent Activity</td>
+                  <td><span className="badge badge-neutral">Live watch disabled</span></td>
+                  <td>Nine authored replay frames</td>
                   <td>
-                    The integrated release candidate has been verified with mocked provider responses through the
-                    production HTTPS runtime, automated tests, and browser QA. Live V2 CoinGecko/RPC validation has not
-                    yet been executed.
+                    Step through a gap, a skipped check and a simulated trigger. The replay shows no operational
+                    history and cannot start background work.
                   </td>
                 </tr>
                 <tr>
-                  <td style={{ color: 'var(--text-primary)', fontWeight: 600 }}>Hosted Production</td>
-                  <td><span className="badge badge-unknown">Pending Deployment Gate</span></td>
-                  <td>Single-instance SQLite + trusted edge</td>
+                  <td style={{ color: 'var(--text-primary)', fontWeight: 600 }}>Interactive Deep investigation</td>
+                  <td><span className="badge badge-neutral">On request</span></td>
+                  <td>CoinGecko and finalized Solana RPC</td>
                   <td>
-                    Candidate host validation, live V2 validation, and owner release authorization are pending. Hosted
-                    production is not yet live.
+                    Live use requires agreement acceptance, authorized providers and available capacity.
+                    A verified withdrawal can appear in a partial report when other questions remain unresolved.
                   </td>
                 </tr>
               </tbody>
@@ -402,7 +410,8 @@ export default function JudgesPage() {
               Dependency-free binary SPL Token &amp; Token-2022 decoder over finalized <code className="mono">getAccountInfo</code>{' '}
               (checking byte-166 extension TLV bounds, authorities, and 7 capability extensions) plus{' '}
               <code className="mono">getTokenSupply</code> cross-checks and finalized <code className="mono">getTransaction</code>{' '}
-              parsed instruction proof for every deposit edge.
+              parsed instruction proof for every deposit edge. Deep also checks one eligible PumpSwap removal
+              against the LP burn, both vault transfers and recipient accounts when the evidence permits.
             </p>
           </div>
         </article>
@@ -456,7 +465,7 @@ export default function JudgesPage() {
             </p>
             <div className="product-inset mono" style={{ fontSize: '0.76rem', display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>
               <div>npm run check &nbsp;&nbsp;&nbsp;# eslint, strict tsc, all unit &amp; frontend tests</div>
-              <div>npm run build &nbsp;&nbsp;&nbsp;# production Next.js build</div>
+              <div>npm run build -- --webpack # production Next.js build</div>
               <div>npm run security # secret, private-path &amp; client-bundle scan</div>
               <div>npm run test:production # local HTTPS mocked-provider acceptance</div>
             </div>
@@ -474,15 +483,15 @@ export default function JudgesPage() {
           <div className="panel-body">
             <ul className="judges-limitations-list">
               <li>
-                <strong>Native DEX Liquidity Verification (D2):</strong> Disabled pending backend decoder specification
-                validation (Raydium AMM v4 / PumpSwap). Indexed liquidity feeds remain provider-reported only.
+                <strong>Withdrawal proof</strong> covers at most one eligible direct PumpSwap removal in Deep.
+                Mixed operations, unexplained missing balances, nonzero quote transfer fees and other DEXes remain unverified.
+                A verified withdrawal cannot establish creator responsibility or net SOL proceeds.
               </li>
               <li>
                 <strong>Liquidity and capital scope:</strong> The workspace shows provider-indexed removal records and finalized inbound transfers by asset. Outflow and net remain unknown.
               </li>
               <li>
-                <strong>Autonomous Case Discovery:</strong> Not shipped in the current backend; omitted from the UI
-                rather than presenting a simulated discovery control.
+                <strong>Agent Activity</strong> uses invented examples only. Live discovery and unattended monitoring are disabled.
               </li>
               <li>
                 <strong>Bounded Provider Windows:</strong> Paginated feeds, ranked-trader slices, and RPC signature caps

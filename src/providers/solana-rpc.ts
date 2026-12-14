@@ -5,6 +5,7 @@ import { ExactNumber, RpcResponseError } from './transport.ts';
 import { decodeMintAccount, maxMintAccountBytes } from './token-mint.ts';
 import type { MintDecode } from './token-mint.ts';
 import type { Budget, Result, Transport } from './transport.ts';
+import { decodePumpSwap, pumpSwap, type PumpResult } from './pumpswap.ts';
 
 const rpcOrigins = { solana: 'https://api.mainnet-beta.solana.com', publicnode: 'https://solana-rpc.publicnode.com',
   helius: 'https://mainnet.helius-rpc.com' } as const;
@@ -46,6 +47,7 @@ export type RpcTransfer = { instruction: string; source: string; destination: st
 export type RpcTransaction = {
   slot: number; blockTime: number | null; success: boolean; signers: string[]; feePayer: string;
   transfers: RpcTransfer[];
+  pumpSwap?: PumpResult;
   tokenAccounts?: Record<string, { source: string; destination: string }>;
 };
 
@@ -108,7 +110,10 @@ function decode(body: unknown, tx: string): RpcTransaction | null {
       tokenAccounts[instruction] = { source: info.source, destination: info.destination };
     }
   }
+  const pump = result.meta.err === null && instructions.some(ix =>
+    ix && typeof ix === 'object' && 'programId' in ix && ix.programId === pumpSwap);
   return { slot: result.slot, blockTime: result.blockTime ?? null, success: result.meta.err === null,
+    ...(pump ? { pumpSwap: decodePumpSwap(envelope.result) } : {}),
     signers, feePayer: accountKeys[0].pubkey, transfers, ...(Object.keys(tokenAccounts).length ? { tokenAccounts } : {}) };
 }
 

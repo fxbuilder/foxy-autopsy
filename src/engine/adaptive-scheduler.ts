@@ -20,6 +20,7 @@ const basis: Record<Tool, readonly Tool[]> = {
   launch_tape: ['indexed_pools', 'creator_pnl'], creator_deposits: ['token_metadata', 'indexed_pools', 'creator_pnl'],
   ranked_traders: ['creator_pnl', 'creator_deposits'], transaction_verification: ['creator_deposits', 'ranked_traders'],
   liquidity_events: ['indexed_pools', 'launch_tape'],
+  withdrawal_verification: ['indexed_pools', 'liquidity_events'],
 };
 
 function candidates(state: Observations, tools: readonly Tool[]): Action[] {
@@ -27,7 +28,8 @@ function candidates(state: Observations, tools: readonly Tool[]): Action[] {
   const actions: Action[] = [];
   // The planner orders currently actionable objectives from the same evidence snapshot.
   for (let action = nextAction(state, remaining); action; action = nextAction(state, remaining)) {
-    actions.push({ ...action, basisEvidenceIds: basis[action.tool].flatMap(tool => state[tool]?.evidence.id ?? []) });
+    actions.push({ ...action, basisEvidenceIds: [...basis[action.tool].flatMap(tool => state[tool]?.evidence.id ?? []),
+      ...(action.basisEvidenceIds ?? [])] });
     remaining.delete(action.tool);
   }
   return actions;

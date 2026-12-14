@@ -30,6 +30,8 @@ export const toolRegistry: Readonly<Record<SchedulerToolId, ToolSpec>> = {
   transaction_verification: { id: 'transaction_verification', requires: ['creator_deposits'], maxAttempts: { coingecko: 0, solana_rpc: 20 }, coalesceOn: ['mint', 'window'], rank: 8 },
   liquidity_events: { id: 'liquidity_events', requires: ['indexed_pools'], maxAttempts: { coingecko: 4, solana_rpc: 0 }, coalesceOn: ['pool', 'window'], rank: 9 },
   pool_ohlcv: { id: 'pool_ohlcv', requires: ['indexed_pools'], maxAttempts: { coingecko: 2, solana_rpc: 0 }, coalesceOn: ['pool', 'window', 'profile'], rank: 10 },
+  withdrawal_verification: { id: 'withdrawal_verification', requires: ['liquidity_events'], maxAttempts: { coingecko: 0, solana_rpc: 2 },
+    coalesceOn: ['mint', 'pool', 'window', 'profile'], rank: 11 },
 };
 
 export type InvestigationProfile = {
@@ -49,9 +51,9 @@ const base: readonly Tool[] = ['token_metadata', 'indexed_pools', 'creator_pnl',
 export const profiles: Readonly<Record<ProfileId, InvestigationProfile>> = {
   standard: { id: 'standard', summary: 'The existing forensic investigation. Unchanged default.', tools: base, stepLimit: 8,
     caps: { coingecko: 12, solana_rpc: 20, durationMs: 45_000 }, maxConcurrency: 1, limitations: [] },
-  deep: { id: 'deep', summary: 'The standard investigation plus independent finalized mint-account verification (D1).',
-    tools: [...base, 'mint_verification'], stepLimit: 9, caps: { coingecko: 12, solana_rpc: 24, durationMs: 45_000 }, maxConcurrency: 2,
-    limitations: ['Deep includes finalized mint-account and supply checks within its nine-step, 45-second profile.'] },
+  deep: { id: 'deep', summary: 'Adds finalized mint checks and a selected PumpSwap withdrawal check.',
+    tools: [...base, 'mint_verification', 'withdrawal_verification'], stepLimit: 10, caps: { coingecko: 12, solana_rpc: 24, durationMs: 45_000 }, maxConcurrency: 2,
+    limitations: ['Deep checks at most one unambiguous PumpSwap removal within the shared time and RPC limits. Other operations remain unverified.'] },
   quick: { id: 'quick', summary: 'Token controls, indexed venue, trading tape and liquidity feed. Skips creator profit and deposit forensics.',
     tools: ['token_metadata', 'mint_verification', 'indexed_pools', 'launch_tape', 'liquidity_events'], stepLimit: 5,
     caps: { coingecko: 8, solana_rpc: 3, durationMs: 30_000 }, maxConcurrency: 2,

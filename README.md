@@ -6,6 +6,17 @@ A price chart can tell you when a token moved. FOXY investigates what the availa
 
 [Live application](https://foxyautopsy.duckdns.org) · [Judge Portal](https://foxyautopsy.duckdns.org/judges) · [Methodology](https://foxyautopsy.duckdns.org/methodology) · [Long Tail Hackathon — AI Agents track](https://superteam.fun/earn/listing/long-tail-ai-agents-with-coingecko-data/)
 
+## Follow a withdrawal from feed to proof
+
+Deep can check one eligible PumpSwap removal against a finalized Solana transaction. The report shows what left each vault in raw units, the corresponding share of that vault and the evidence behind each number. A verified operation can sit inside a partial report. Creator responsibility, intent and the recipient’s net SOL proceeds can all remain unknown.
+
+### Try the V2.1 examples locally
+
+After [local setup](#run-locally-with-no-provider-credentials), both examples work without credentials.
+
+1. Open the [synthetic PumpSwap stream](http://127.0.0.1:3000/?demo=synth-pumpswap&mode=stream). In **Liquidity**, compare the indexed event with the finalized LP burn and both vault transfers. Follow the citations, then inspect the **Decision Trace** and the corresponding lifecycle marker.
+2. Open [Agent Activity](http://127.0.0.1:3000/activity). Step through nine invented hourly slots to see how a gap, a cooldown or a qualifying event changes the next decision. Live watch is disabled. The replay contains no operational history and makes no provider requests.
+
 ## Judge walkthrough
 
 1. Open the [Judge Portal](https://foxyautopsy.duckdns.org/judges) and select **Open V2 Deep Report Instantly**. Its invented case works without provider access or agreement acceptance.
@@ -37,6 +48,7 @@ The hosted live workspace accepts a mint and offers Quick, Standard and Deep pro
 | Autonomous research | A deterministic planner chooses from a bounded tool registry based on observed facts, missing evidence, profile and budget. Quick and Deep can run a bounded wave across both providers. Standard runs serially. The decision trace shows what ran, why, and which observations changed a finding. |
 | Token controls | Quick and Deep read finalized SPL Token and Token-2022 mint state. The report distinguishes active authorities, a verified lack of authority, and unknown or conflicting state. |
 | Indexed liquidity changes | CoinGecko Onchain data establishes indexed pool identity and supplies supported liquidity events. Qualifying removal events retain individual evidence references and coverage bounds. |
+| PumpSwap withdrawal proof | Deep selects the earliest unambiguous eligible removal. It checks the direct instruction, LP burn, both vault debits, recipient accounts and lifecycle. Unsupported layouts stay unknown. |
 | Capital reconstruction | Finalized Solana RPC transactions independently verify candidate deposits at instruction level. FOXY groups proof by signature, keeps native SOL, wrapped SOL and other mints separate, and reports provider PnL separately from cash flow. |
 | Wallet relationships | The graph connects relationships supported by the sample to source evidence and transaction proof. A relationship does not establish a common real-world owner. |
 | Lifecycle analysis | On-demand OHLCV for the selected pool is aligned with incident markers. Missing intervals and limited coverage remain visible. Timing alone cannot establish cause. |
@@ -78,9 +90,15 @@ A negative conclusion requires adequate identity, capability, time-window, pagin
 
 FOXY uses CoinGecko Onchain Pro REST on the server to identify the mint, discover indexed pools, and scope follow-up checks. Pool trades and liquidity events supply market context and individually cited removals. Wallet transfers suggest deposits for independent verification, while reported PnL helps prioritize checks and stays separate from cash flow. CoinGecko also supplies ranked trader and holder samples and on-demand OHLCV for the selected pool. [Operation registry](src/providers/coingecko-operations.ts) · [Data provided by CoinGecko](https://www.coingecko.com/en/api) · [On-chain data powered by CoinGecko API](https://www.coingecko.com/en/api)
 
+For a PumpSwap check, FOXY keeps the feed’s pool, mint identities, timestamp, sender, signature and amounts linked to the original indexed evidence. The independently verified result gets its own citation. Other removals retain their own evidence and verification status.
+
 ## How Solana Is Used
 
 FOXY uses read-only Solana RPC at finalized commitment. `getTransaction` checks transaction identity, execution status, and parsed instructions before a candidate is counted as a verified deposit. Capital totals preserve exact base units and separate native SOL, wrapped SOL, and other SPL mints. Quick and Deep use `getAccountInfo` to verify SPL Token and Token-2022 mint controls, with `getTokenSupply` checks where applicable. [RPC adapter](src/providers/solana-rpc.ts) · [Solana transaction reference](https://solana.com/docs/rpc/http/gettransaction) · [Solana account reference](https://solana.com/docs/rpc/http/getaccountinfo)
+
+The [PumpSwap decoder](src/providers/pumpswap.ts) checks the program, inner instructions, event and integer balances. It matches each transfer by mint even when the provider lists the assets in reverse order. A temporary wrapped SOL account can open and close between balance snapshots. FOXY requires evidence of its creation, initialization, transfer and closure before accepting that path. Wallet balance changes can include fees and rent, so they cannot establish withdrawal proceeds.
+
+See the [withdrawal evidence contract](docs/API-CONTRACT.md#pumpswap-withdrawal-proof) for exact limits. Run `node --test tests/pumpswap.test.ts tests/recipient.test.ts` to reproduce the proof and rejection cases offline.
 
 ## Run locally with no provider credentials
 

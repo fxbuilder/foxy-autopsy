@@ -52,7 +52,7 @@ export type Finding = {
 };
 export type FindingsUpdate = { findings: Finding[]; evidence: EvidenceItem[] };
 export type Tool = 'token_metadata' | 'indexed_pools' | 'launch_tape' | 'creator_pnl' | 'creator_deposits' |
-  'ranked_traders' | 'transaction_verification' | 'liquidity_events' | 'mint_verification';
+  'ranked_traders' | 'transaction_verification' | 'liquidity_events' | 'mint_verification' | 'withdrawal_verification';
 export type TraceStep = {
   step: number; tool: Tool; gap: string; reason: string;
   basisEvidenceIds?: string[];

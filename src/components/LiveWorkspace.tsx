@@ -52,10 +52,11 @@ const PIPELINE_TOOLS: { tool: Tool; shortLabel: string }[] = [
   { tool: 'ranked_traders', shortLabel: 'Traders' },
   { tool: 'launch_tape', shortLabel: 'Trade Tape' },
   { tool: 'liquidity_events', shortLabel: 'Liquidity' },
+  { tool: 'withdrawal_verification', shortLabel: 'Withdrawal Proof' },
 ];
 
 function toolProviderLabel(tool: Tool): string {
-  return tool === 'transaction_verification' || tool === 'mint_verification' ? 'Solana RPC' : 'CoinGecko On-Chain';
+  return tool === 'transaction_verification' || tool === 'mint_verification' || tool === 'withdrawal_verification' ? 'Solana RPC' : 'CoinGecko On-Chain';
 }
 
 function plainToolSummary(tool: Tool): string {
@@ -76,6 +77,8 @@ function plainToolSummary(tool: Tool): string {
       return 'Reading early trade fills, price changes, and trading cash flow';
     case 'liquidity_events':
       return 'Checking indexed pool feed for liquidity removal events';
+    case 'withdrawal_verification':
+      return 'Matching a PumpSwap withdrawal to its finalized LP burn and vault transfers';
     case 'mint_verification':
       return 'Verifying mint authorities and supported extensions on finalized Solana state';
   }
@@ -119,7 +122,7 @@ export function LiveWorkspace({
   const errorCount = steps.filter(s => s.outcome === 'error').length;
   const profileSpec = profiles[profile];
   const currentStepProgress = Math.max(steps.length, ...activeTools.map(t => t.step), 0);
-  const isRpcTool = (tool: Tool) => tool === 'transaction_verification' || tool === 'mint_verification';
+  const isRpcTool = (tool: Tool) => toolProviderLabel(tool) === 'Solana RPC';
   const isRpcActive = activeTools.some(item => isRpcTool(item.tool));
   const activeProviders = [...new Set(activeTools.map(item => toolProviderLabel(item.tool)))];
 

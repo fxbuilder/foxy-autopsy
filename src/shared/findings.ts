@@ -144,9 +144,13 @@ export function buildFindings(evidence: EvidenceItem[], hypotheses: Hypothesis[]
   if (liquidity && liquidityCheck?.result === 'pattern_observed') {
     const citedIds = new Set(liquidityCheck.evidenceIds);
     const removals = evidence.filter(item => citedIds.has(item.id) && item.scope.startsWith('Provider-indexed pool liquidity removal event'));
+    const check = evidence.find(item => citedIds.has(item.id) && item.scope.startsWith('Finalized PumpSwap withdrawal'));
+    const verified = check?.factStatus === 'FOUND' && check.fields.operation === 'pumpswap_withdraw' && success(check, 'solana_rpc');
     if (removals.length) add({ id: 'liquidity-removal', kind: 'liquidity_removal',
-      title: 'Pool liquidity removal reported', verification: 'provider_reported', explanation: liquidityCheck.reason },
-    [...removals, liquidity], 'Selected pool’s indexed liquidity feed', liquidity.limitations);
+      title: verified ? 'Selected PumpSwap withdrawal verified' : 'Pool liquidity removal reported',
+      verification: verified ? 'cross_referenced' : 'provider_reported', explanation: liquidityCheck.reason },
+    [...removals, liquidity, ...(check ? [check] : [])], 'Selected pool’s indexed liquidity feed',
+    [...liquidity.limitations, ...(check?.limitations ?? [])], check ? { kind: 'evidence', id: check.id } : undefined);
   }
   if (liquidity?.factStatus === 'UNKNOWN') add({ id: 'liquidity-gap', kind: 'evidence_gap', verification: 'coverage_gap',
     title: liquidityCheck?.availability === 'unsupported' ? 'Liquidity-event coverage unavailable' : 'Liquidity removal evidence unresolved',

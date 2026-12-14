@@ -1,5 +1,9 @@
 import type { Window } from './contract.ts';
 
+export const liquidityPageLimit = 2;
+export const maxLiquidityPageSize = 50;
+export const removalEventScope = 'Provider-indexed pool liquidity removal event';
+
 export type LiquidityIssue = 'dex_outside_documentation' | 'history_unavailable' | 'invalid_parameters' | 'invalid_cursor' |
   'unsupported' | 'provider_failure' | 'incomplete_pagination' | 'malformed_rows' | 'conflicting_event_ids' | 'filtered_rows';
 export type LiquidityEvent = {
@@ -7,7 +11,7 @@ export type LiquidityEvent = {
   reportedSender: string | null; baseMint: string | null; quoteMint: string | null;
   baseAmount: string | null; quoteAmount: string | null; basePriceUsd: string | null; quotePriceUsd: string | null; volumeUsd: string | null;
   page: number; verification: 'provider_reported'; transactionConfirmation: 'finalized_success' | 'unverified';
-  dexOperationVerification: 'unverified'; evidenceIds: string[];
+  dexOperationVerification: 'unverified' | 'pumpswap_withdraw'; evidenceIds: string[];
 };
 export type LiquidityIntelligence = {
   network: 'solana'; pool: string; dex: string; window: Window; historyFrom: string;

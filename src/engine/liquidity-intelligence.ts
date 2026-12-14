@@ -5,20 +5,20 @@ import type { Budget } from '../providers/transport.ts';
 import type { Source, Window } from '../shared/contract.ts';
 import type { LiquidityEvent, LiquidityIntelligence, LiquidityIssue } from '../shared/forensics.ts';
 import { sum } from './evidence.ts';
+import { liquidityPageLimit } from '../shared/forensics.ts';
 
 type Row = Decoded<'liquidity'>['rows'][number];
 type Venue = { pool: string; dex: string; baseMint: string; quoteMint: string | null; window: Window };
 // Match exact CoinGecko pool relationship IDs confirmed for the removal feed.
 const supportedDexes = new Set(['pumpswap', 'meteora-damm-v2']);
 const historyFrom = '2026-05-01T00:00:00.000Z';
-const liquidityMaxPages = 2;
 
-export async function readLiquidity(cg: CoinGecko, venue: Venue, budget: Budget) {
+export async function readLiquidity(cg: CoinGecko, venue: Venue, budget: Budget, pageLimit: 1 | 2 = liquidityPageLimit) {
   const pages = await paginate(async (cursor, page) => {
     const result = await cg.call('liquidity', venue.pool, { kind: 'remove', per_page: liquidityPageSize, cursor }, budget, page);
     if (!result.value) return { source: result.source };
     return { source: result.source, value: { ...result.value, rows: result.value.rows.map(row => ({ row, page, source: result.source })) } };
-  }, liquidityMaxPages);
+  }, pageLimit);
   const rows = Map.groupBy(pages.rows, ({ row }) => row.id);
   const issues = new Set<LiquidityIssue>();
   if (!supportedDexes.has(venue.dex)) issues.add('dex_outside_documentation');

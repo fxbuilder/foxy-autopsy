@@ -5,6 +5,7 @@ import type { SolanaRpc, RpcTransaction, RpcTransfer, MintObservation } from '..
 import type { Budget } from '../providers/transport.ts';
 import type { Entity, EvidenceItem, Fields, Source, Tool, Window } from '../shared/contract.ts';
 import type { LiquidityIntelligence } from '../shared/forensics.ts';
+import { removalEventScope } from '../shared/forensics.ts';
 import { isSolanaAddress, systemProgram } from '../shared/solana.ts';
 import type { EvidenceFactory } from './evidence.ts';
 import { checkSupply, compareAuthority, controlScope, mintFields, reconciliationScope, revocationOrder, supplyScope } from './token-control.ts';
@@ -12,6 +13,7 @@ import type { AuthorityState, Comparison } from './token-control.ts';
 import { depositCandidates, inWindow, liveness, matchDepositInstructions, observedDrawdown, selectPool, summarizeTape, uniqueRows, walletCashFlow } from './extract.ts';
 import type { Pool, Trade, Trader, Transfer } from './extract.ts';
 import { readLiquidity } from './liquidity-intelligence.ts';
+import { reconcileWithdrawal, withdrawalCandidate } from './withdrawal.ts';
 
 export type Verified = { tx: string; rpc: RpcTransaction; deposits: Transfer[]; instructions: RpcTransfer[]; evidence: EvidenceItem };
 type Observed = { evidence: EvidenceItem };
@@ -24,6 +26,7 @@ export type Observations = {
   ranked_traders?: Observed & { traders: Trader[] };
   transaction_verification?: Observed & { verified: Verified[]; checks: EvidenceItem[] };
   liquidity_events?: Observed & { liquidity: LiquidityIntelligence; checks: EvidenceItem[] };
+  withdrawal_verification?: Observed & { eventId: string };
   mint_verification?: Observed & { checks: EvidenceItem[]; control?: MintObservation };
 };
 
@@ -310,6 +313,26 @@ const tools = {
     return { evidence, checks, verified };
   },
 
+  async withdrawal_verification(ctx: Context) {
+    const event = withdrawalCandidate(ctx.observations)!;
+    const response = await ctx.rpc.getTransaction(event.signature, ctx.budget);
+    const tx = response.value;
+    const check = reconcileWithdrawal(event, tx);
+    const evidence = record(ctx, { sources: [response.source], window: window(ctx), entity: { pool: event.pool, tx: event.signature },
+      scope: 'Finalized PumpSwap withdrawal for one indexed removal',
+      method: check.fields?.proofMethod === '1.6.0'
+        ? 'Match slot, time, signer, LP burn, vault debits, recipient transfers and account lifecycles. Reconcile both amounts by mint in raw units.'
+        : 'Match slot, time, signer, withdraw instruction, LP burn, vault and recipient balances, and both indexed amounts in raw units.',
+      found: !!check.fields, complete: !!check.fields,
+      fields: { eventId: event.id, executionSucceeded: tx?.success ?? null, slot: tx?.slot ?? null,
+        blockTime: tx?.blockTime == null ? null : new Date(tx.blockTime * 1000).toISOString(),
+        ...(check.fields ?? { operation: 'UNKNOWN' }) },
+      limitations: [check.reason ?? 'Fractions refer to each vault immediately before this transaction. They do not measure a share of pool value or LP supply.',
+        ...(check.fields?.proofMethod === '1.6.0' ? ['Account closure does not establish net proceeds or a native SOL amount. Fees and rent are excluded.'] : []),
+        'A signer is a transaction participant. Ownership, motive and price causation remain unknown.'] });
+    return { eventId: event.id, evidence };
+  },
+
   async liquidity_events(ctx: Context) {
     const venue = pool(ctx)!;
     const address = venue.attributes.address;
@@ -320,7 +343,7 @@ const tools = {
       { pool: address, dex, baseMint: ctx.mint, quoteMint, window: observed }, ctx.budget);
     const limitations = ['CoinGecko indexed this event. This does not establish creator responsibility, intent, price causation or independently verified DEX semantics.'];
     const checks = events.map(({ event, source }) => record(ctx, { sources: [source], window: observed,
-      entity: { pool: address, tx: event.signature }, scope: 'Provider-indexed pool liquidity removal event',
+      entity: { pool: address, tx: event.signature }, scope: removalEventScope,
       method: 'Validate the event resource, signature, pool request and observation window', found: true, complete: true,
       fields: { eventId: event.id, kind: event.kind, blockNumber: event.blockNumber, blockTime: event.at,
         reportedSender: event.reportedSender, baseMint: event.baseMint, quoteMint: event.quoteMint, baseAmount: event.baseAmount,

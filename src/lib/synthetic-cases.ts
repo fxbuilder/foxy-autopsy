@@ -2,6 +2,7 @@ import type { InvestigationEvent, Report, VerifiedTransaction } from '../shared/
 import { dataAttribution } from '../shared/contract.ts';
 import { exampleIdentifier as encodeSyntheticBase58 } from '../shared/example-identifiers.ts';
 import { buildFindings } from '../shared/findings.ts';
+import { pumpSwapReport } from './synthetic-pumpswap.ts';
 
 export type SyntheticCase = {
   id: string;
@@ -40,9 +41,11 @@ const GEN_AT = '2026-05-15T00:00:00.000Z';
 const ATTRIBUTION = dataAttribution;
 
 function makeEventsFromReport(report: Report): InvestigationEvent[] {
-  const events: InvestigationEvent[] = [{ type: 'started', id: report.id, mint: report.mint, state: 'running' }];
+  const events: InvestigationEvent[] = [{ type: 'started', id: report.id, mint: report.mint, state: 'running',
+    ...(report.meta.profile ? { profile: report.meta.profile } : {}) }];
   for (const step of report.trace) {
-    events.push({ type: 'tool_started', id: report.id, step: step.step, tool: step.tool, gap: step.gap, reason: step.reason });
+    events.push({ type: 'tool_started', id: report.id, step: step.step, tool: step.tool, gap: step.gap, reason: step.reason,
+      ...(step.basisEvidenceIds ? { basisEvidenceIds: step.basisEvidenceIds } : {}) });
     events.push({ type: 'step', id: report.id, trace: step });
   }
   events.push({ type: 'report', id: report.id, report });
@@ -2981,7 +2984,17 @@ export const SYNTHETIC_STRESS_CASE: SyntheticCase = {
   events: makeEventsFromReport(reportDenseStress),
 };
 
-export const ALL_SYNTHETIC_CASES: SyntheticCase[] = [SYNTHETIC_V2_DEEP_CASE, SYNTHETIC_STRESS_CASE, ...SYNTHETIC_CASES];
+export const SYNTHETIC_PUMPSWAP: SyntheticCase = {
+  id: pumpSwapReport.id,
+  title: 'PumpSwap Withdrawal Proof',
+  subtitle: 'Finalized LP burn · Exact vault fractions · Wrapped SOL',
+  badge: 'pattern_observed',
+  demonstrates: 'Compare an indexed removal with its matched withdrawal instruction, LP burn and both token transfers.',
+  report: pumpSwapReport,
+  events: makeEventsFromReport(pumpSwapReport),
+};
+
+export const ALL_SYNTHETIC_CASES: SyntheticCase[] = [SYNTHETIC_V2_DEEP_CASE, SYNTHETIC_PUMPSWAP, SYNTHETIC_STRESS_CASE, ...SYNTHETIC_CASES];
 
 export function isDemonstrationMint(mint: string): boolean {
   return ALL_SYNTHETIC_CASES.some(demo => demo.report.mint === mint);

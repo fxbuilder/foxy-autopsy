@@ -695,10 +695,11 @@ export function CaseReportView({
                         </div>
                         <div className="exec-kpi-foot">
                           <span className="metric-note" style={{ marginTop: 0 }}>
-                            {summary.liquidity.status === 'observed' && summary.liquidity.volumeUsd !== null
+                            {summary.liquidity.verifiedCount ? `${summary.liquidity.verifiedCount} PumpSwap withdrawal verified`
+                              : summary.liquidity.status === 'observed' && summary.liquidity.volumeUsd !== null
                               ? `Reported vol: ${formatExactUsd(summary.liquidity.volumeUsd).display}`
                               : summary.liquidity.status === 'observed'
-                                ? 'DEX verification unavailable (D2)'
+                                ? 'DEX operation unverified'
                                 : 'Indexed pool removal feed'}
                           </span>
                           <button

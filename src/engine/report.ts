@@ -131,8 +131,6 @@ function graphAndTimeline(s: Observations, makeEvidence: EvidenceFactory, eviden
         transactionSignatures: [first.tx, second.tx], evidenceIds: [first.id, second.id] });
     }
   }
-  for (const event of s.liquidity_events?.liquidity.events ?? []) timeline.push({ at: event.at,
-    kind: 'observed_liquidity_removal', reference: { kind: 'liquidity_event', id: event.id }, evidenceIds: event.evidenceIds });
   return { graph: { nodes: [...nodes.values()], edges }, timeline };
 }
 
@@ -185,7 +183,8 @@ export function assembleReport(input: { id: string; mint: string; budget: Budget
   const state = stop === 'provider_unavailable' && (profile.id === 'standard' || !items.some(item => item.factStatus === 'FOUND'))
     ? 'unavailable' : stop !== 'converged' ||
       hypotheses.some(item => item.result === 'insufficient_evidence') || items.some(item => item.coverage === 'Failed' || item.coverage === 'Unsupported') ||
-      [s.launch_tape, s.creator_deposits, s.transaction_verification, s.liquidity_events].some(item => item && !item.evidence.scopeComplete) ? 'partial' : 'completed';
+      [s.launch_tape, s.creator_deposits, s.transaction_verification, s.liquidity_events, s.withdrawal_verification]
+        .some(item => item && !item.evidence.scopeComplete) ? 'partial' : 'completed';
   const holders = holderIntelligence(mint, s, Number(holderLimit), makeEvidence, items, input.topHolders);
   const transactions = verifiedTransactions(s, makeEvidence, items);
   const depositWindow = s.indexed_pools?.depositWindow;
@@ -195,16 +194,22 @@ export function assembleReport(input: { id: string; mint: string; budget: Budget
     ranked: ranked && { addresses: ranked.traders.map(item => item.address), evidenceIds: [ranked.evidence.id] },
     holders: holders?.top ? { addresses: holders.top.rows.map(item => item.address), evidenceIds: holders.top.evidenceIds } : undefined,
   }) : undefined;
-  for (const entry of capital?.transactions ?? []) timeline.push({ at: entry.at, kind: 'verified_creator_deposit',
-    reference: { kind: 'capital_transaction', id: entry.signature }, evidenceIds: [entry.evidenceIds[0]] });
-  timeline.sort((a, b) => a.at.localeCompare(b.at));
   const indexedLiquidity = s.liquidity_events?.liquidity;
   const confirmations = new Map(s.transaction_verification?.checks.filter(item => item.entity.tx && item.fields.executionSucceeded === true &&
     item.sources.some(source => source.provider === 'solana_rpc' && !source.error)).map(item => [item.entity.tx, item.id]));
   const liquidity = indexedLiquidity && { ...indexedLiquidity, events: indexedLiquidity.events.map(event => {
+    const check = s.withdrawal_verification;
+    const proof = check?.eventId === event.id ? check.evidence : undefined;
     const confirmedBy = confirmations.get(event.signature);
-    return confirmedBy ? { ...event, transactionConfirmation: 'finalized_success' as const, evidenceIds: [...event.evidenceIds, confirmedBy] } : event;
+    const markerIds = proof ? [...event.evidenceIds, proof.id] : event.evidenceIds;
+    timeline.push({ at: event.at, kind: 'observed_liquidity_removal', reference: { kind: 'liquidity_event', id: event.id }, evidenceIds: markerIds });
+    return { ...event, evidenceIds: confirmedBy ? [...markerIds, confirmedBy] : markerIds,
+      transactionConfirmation: confirmedBy || proof?.fields.executionSucceeded === true ? 'finalized_success' as const : event.transactionConfirmation,
+      dexOperationVerification: proof?.factStatus === 'FOUND' ? 'pumpswap_withdraw' as const : event.dexOperationVerification };
   }) };
+  for (const entry of capital?.transactions ?? []) timeline.push({ at: entry.at, kind: 'verified_creator_deposit',
+    reference: { kind: 'capital_transaction', id: entry.signature }, evidenceIds: [entry.evidenceIds[0]] });
+  timeline.sort((a, b) => a.at.localeCompare(b.at));
   const { findings } = buildFindings(items, hypotheses, true);
   return validateReport({ id, contractVersion: '1', mint, symbol: symbol && /^[\p{L}\p{N} ._$+-]{1,24}$/u.test(symbol) ? symbol : null,
     state, holders, transactions, ...(liquidity ? { liquidity } : {}), ...(capital ? { capital } : {}),
@@ -216,7 +221,8 @@ export function assembleReport(input: { id: string; mint: string; budget: Budget
     limitations: ['Findings describe the observed provider and RPC scope. Addresses do not establish real-world identity or wallet ownership.',
       ...profile.limitations],
     attribution: dataAttribution,
-    meta: { generatedAt: new Date(budget.now()).toISOString(), methodVersion: s.mint_verification ? '1.4.0' : '1.3.0', stopReason: stop,
+    meta: { generatedAt: new Date(budget.now()).toISOString(), methodVersion: s.withdrawal_verification?.evidence.fields.proofMethod === '1.6.0'
+      ? '1.6.0' : s.withdrawal_verification ? '1.5.0' : s.mint_verification ? '1.4.0' : '1.3.0', stopReason: stop,
       coingeckoRequests: budget.count.coingecko, rpcRequests: budget.count.solana_rpc,
       ...(profile.id === 'standard' ? {} : { profile: profile.id, objectives: input.objectives }) },
   });

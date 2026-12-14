@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react';
 import { AlertTriangle, Droplets, ShieldAlert, ShieldCheck } from 'lucide-react';
 import type { Report } from '../shared/contract.ts';
-import { buildLiquidityIntelligence, liquidityIssueLabels } from '../lib/liquidity.ts';
+import { buildLiquidityIntelligence, liquidityIssueLabels, vaultShare } from '../lib/liquidity.ts';
 import {
   formatExactDecimal,
   formatExactUsd,
@@ -24,6 +24,7 @@ export function LiquidityPanel({
   selectedEventId?: string | null;
 }) {
   const model = buildLiquidityIntelligence(report);
+  const check = model.withdrawalCheck;
   const reserveFormatted = formatExactUsd(model.poolReserveSnapshotUsd);
   const volumeFormatted = formatExactUsd(model.poolVolume24hUsd);
 
@@ -99,7 +100,21 @@ export function LiquidityPanel({
           </div>
         )}
 
-        {model.factStatus === 'FOUND' && (
+        {model.nativeDexVerificationAvailable && check && (
+          <div className="control-notice-bar" role="note">
+            <span className="break-anywhere">
+              <strong>Finalized PumpSwap withdrawal verified.</strong> The LP burn and both transfers match the selected removal.
+              <br />
+              Base vault {vaultShare(check.fields.baseWithdrawnRaw, check.fields.baseBeforeRaw)}
+              {' · '}Quote vault {vaultShare(check.fields.quoteWithdrawnRaw, check.fields.quoteBeforeRaw)}
+              {check.fields.quoteMint === 'So11111111111111111111111111111111111111112' && ' (Wrapped SOL)'}
+              <br />These shares describe each pre-transaction balance. Creator responsibility remains unknown.
+              {check.fields.proofMethod === '1.6.0' && <> Net proceeds and native SOL receipt remain unknown.</>}
+              {' '}{cite(check.id)}
+            </span>
+          </div>
+        )}
+        {model.factStatus === 'FOUND' && !model.nativeDexVerificationAvailable && (
           <div className="control-notice-bar control-notice-warning" role="note">
             <span>
               <strong>Provider-Indexed Liquidity Removals Observed ({model.observedRemovalCount ?? '≥1'}):</strong>{' '}
@@ -213,16 +228,19 @@ export function LiquidityPanel({
             <div className="metric-cell">
               <div className="metric-label">Decoded Provider Rows</div>
               <div className="mono tabular" style={{ fontSize: '0.82rem' }}>
-                {model.providerRows !== null ? `${model.providerRows} rows` : 'Not reported'}
+                {model.providerRows !== null ? `${model.providerRows} ${model.providerRows === 1 ? 'row' : 'rows'}` : 'Not reported'}
               </div>
               {model.excludedRows !== null && <div className="metric-note">{model.excludedRows} rows excluded</div>}
             </div>
             <div className="metric-cell">
-              <div className="metric-label">Native DEX Verification (D2)</div>
-              <div className="mono" style={{ fontSize: '0.8rem', color: 'var(--sem-warning-bright)' }}>
-                Unavailable (Disabled)
+              <div className="metric-label">PumpSwap Withdrawal Proof</div>
+              <div className="mono" style={{ fontSize: '0.8rem' }}>
+                {model.verifiedCount ? 'Selected withdrawal verified' : check ? 'Unknown' : 'No operation verified'}
               </div>
-              <div className="metric-note">Raydium AMM v4 &amp; PumpSwap decoders await backend validation.</div>
+              <div className="metric-note">
+                {check ? check.limitations[0] : 'Deep checks one eligible direct PumpSwap removal when RPC capacity remains.'}
+              </div>
+              {check && !model.nativeDexVerificationAvailable && cite(check.id)}
             </div>
           </div>
 
@@ -246,7 +264,7 @@ export function LiquidityPanel({
               Provider-Indexed Liquidity Removals
             </h3>
             <span className="badge badge-neutral">
-              {model.events.length > 0 ? `${model.events.length} structured events` : 'Aggregate summary only'}
+              {model.events.length > 0 ? `${model.events.length} structured ${model.events.length === 1 ? 'event' : 'events'}` : 'Aggregate summary only'}
             </span>
           </div>
 
@@ -311,7 +329,13 @@ export function LiquidityPanel({
                           >
                             {ev.transactionConfirmation === 'finalized_success' ? 'Finalized transaction confirmed' : 'Transaction unverified'}
                           </span>
-                          {ev.dexOperationVerification === 'unverified' && <div className="metric-note">DEX operation unverified</div>}
+                          {ev.dexOperationVerification === 'pumpswap_withdraw' && check ? (
+                            <div className="metric-note">
+                              <span className="badge badge-verif-rpc">LP burn + both transfers verified</span>
+                              <div>Base vault debited {String(check.fields.baseVaultFraction)} raw</div>
+                              <div>Quote vault debited {String(check.fields.quoteVaultFraction)} raw</div>
+                            </div>
+                          ) : <div className="metric-note">DEX operation unverified</div>}
                         </div>
                       </td>
                       <td>

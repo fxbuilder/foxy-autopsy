@@ -2,6 +2,7 @@ import { z } from 'zod';
 import Decimal from 'decimal.js';
 import { isSolanaAddress, isSolanaSignature } from '../shared/solana.ts';
 import { ExactNumber } from './transport.ts';
+import { maxLiquidityPageSize } from '../shared/forensics.ts';
 
 export const address = z.string().refine(isSolanaAddress);
 export const signature = z.string().refine(isSolanaSignature);
@@ -56,7 +57,7 @@ const transfer = z.object({
   tx_hash: signature, block_timestamp: iso, token_address: address, amount_raw: z.string().regex(/^\d{1,20}$/),
   direction: z.enum(['in', 'out']), from_address: address, to_address: address,
 });
-export const maxLiquidityPageSize = 50;
+export { maxLiquidityPageSize };
 export const validLiquidityCursor = (value: unknown): value is string =>
   typeof value === 'string' && value.length <= 4096 && /^[!-~]+$/.test(value);
 const liquidityAttributes = z.object({

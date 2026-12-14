@@ -30,6 +30,7 @@ export type ExecutiveSummaryModel = {
   liquidity: {
     status: 'observed' | 'absent' | 'unsupported' | 'not_applicable' | 'failed' | 'unknown';
     removalCount: number | null;
+    verifiedCount: number;
     volumeUsd: string | null;
     evidenceIds: string[];
   };
@@ -74,6 +75,7 @@ function whyFindingMatters(finding: Finding): string {
     case 'ranked_overlap':
       return 'Wallets that sent verified creator deposits also appear in the provider-reported positive-PnL trader slice. Provider PnL is kept separate from transfer proceeds and cash flow.';
     case 'liquidity_removal':
+      if (finding.verification === 'cross_referenced') return 'The selected withdrawal matches a finalized LP burn and both pool vault debits. Other reported events and creator responsibility remain unverified.';
       return 'Provider-indexed liquidity removals occurred in the declared pool window. Indexed records do not independently verify native DEX semantics, creator attribution, or price causation.';
     case 'token_capability':
       return 'Token-2022 extensions configured on finalized mint state can alter transfer fees, delegation, hooks, or account defaults. Configuration alone does not prove historical exercise.';
@@ -98,6 +100,7 @@ function verificationSummary(finding: Finding): string {
     case 'cross_referenced':
       return `Cross-referenced across ${sources || 'CoinGecko + Solana RPC'}.`;
     case 'provider_reported':
+      if (finding.kind === 'liquidity_removal') return 'CoinGecko indexed the removal. Independent operation proof remains unresolved.';
       return `Reported by ${sources || 'CoinGecko'} indexing (not independently RPC-verified).`;
     case 'coverage_gap':
       return `Coverage gap from ${sources || 'upstream source'}; unresolved within current scope.`;
@@ -185,10 +188,12 @@ export function buildExecutiveSummary(
     liquidity: {
       status: liquidityStatus,
       removalCount: liquidityModel.observedRemovalCount,
+      verifiedCount: liquidityModel.verifiedCount,
       volumeUsd: liquidityModel.observedRemovalVolumeUsd,
       evidenceIds: [
         ...(liquidityModel.evidenceId ? [liquidityModel.evidenceId] : []),
         ...liquidityModel.poolEvidenceIds,
+        ...liquidityModel.events.flatMap(event => event.evidenceIds),
       ],
     },
     lifecycleDrawdown: {
