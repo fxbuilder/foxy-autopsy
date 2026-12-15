@@ -17,6 +17,20 @@ After [local setup](#run-locally-with-no-provider-credentials), both examples wo
 1. Open the [synthetic PumpSwap stream](http://127.0.0.1:3000/?demo=synth-pumpswap&mode=stream). In **Liquidity**, compare the indexed event with the finalized LP burn and both vault transfers. Follow the citations, then inspect the **Decision Trace** and the corresponding lifecycle marker.
 2. Open [Agent Activity](http://127.0.0.1:3000/activity). Step through nine invented hourly slots to see how a gap, a cooldown or a qualifying event changes the next decision. Live watch is disabled. The replay contains no operational history and makes no provider requests.
 
+### Supplemental V2.1 walkthrough video
+
+**[Watch: FOXY AUTOPSY V2.1 — From Suspicion to On-chain Proof (73s, 1080p 60 FPS)](https://www.youtube.com/watch?v=CQ_PvlLxFVc)**
+
+This short supplemental walkthrough highlights the V2.1.0 PumpSwap verification upgrade alongside the original hackathon submission demo:
+
+- **From feed to proof (`00:11`):** Opening the bundled synthetic PumpSwap demonstration and cross-referencing CoinGecko’s indexed removal against finalized Solana transaction evidence.
+- **Withdrawal verification (`00:22`):** The synthetic LP burn is **250,000 raw units**, equivalent to **0.25 LP token** at six decimals. Follow both vault-to-recipient transfers and inspect the exact raw debits. The base vault and the Wrapped SOL vault each sent **25% of their own pre-transaction balance**.
+- **Evidence Inspector & boundaries (`00:33`):** Drilling into raw integer balances and finalized RPC provenance while keeping creator responsibility, wallet ownership, and intent explicitly unknown.
+- **Adaptive Decision Trace (`00:45`):** Reviewing how Step 7’s indexed removal gates Step 8’s withdrawal verification while preserving three unresolved objectives.
+- **Synthetic Agent Activity (`00:56`):** Stepping through the nine-slot offline replay (including Slot 08’s simulated threshold trigger and cooldown) with live watch explicitly disabled.
+
+*Recorded exclusively from bundled offline synthetic fixtures (`synth-pumpswap` and `/activity`) with zero live provider requests. Data provided by [CoinGecko](https://www.coingecko.com/en/api). Independent finalized Solana RPC verification.*
+
 ## Judge walkthrough
 
 1. Open the [Judge Portal](https://foxyautopsy.duckdns.org/judges) and select **Open V2 Deep Report Instantly**. Its invented case works without provider access or agreement acceptance.
